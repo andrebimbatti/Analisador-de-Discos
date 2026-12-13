@@ -117,7 +117,7 @@ fn start_scan(app: AppHandle, state: State<AppState>, path: String) -> Result<()
             });
         }
         let name: Box<str> = path.clone().into_boxed_str();
-        let temp = scanner::pool().install(|| scanner::walk(&root, name, &progress));
+        let temp = scanner::pool().install(|| scanner::scan(&root, name, &progress));
         done.store(true, Relaxed);
         let st = app.state::<AppState>();
         if progress.cancel.load(Relaxed) {
@@ -282,7 +282,7 @@ async fn rescan_node(app: AppHandle, id: u32) -> Result<(), String> {
             (t.path(id), t.nodes[id as usize].name.clone())
         };
         let p = Progress::default();
-        let temp = scanner::pool().install(|| scanner::walk(&path, name, &p));
+        let temp = scanner::pool().install(|| scanner::scan(&path, name, &p));
         let mut g = st.tree.lock().map_err(|_| "Erro interno".to_string())?;
         let t = g.as_mut().ok_or("Nenhuma análise carregada")?;
         t.replace(id, temp);
