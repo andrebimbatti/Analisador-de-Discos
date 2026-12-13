@@ -126,6 +126,20 @@ Para gerar uma pasta de testes com ~258 GB de arquivos esparsos, que quase não 
 python scripts\criar-pasta-demo.py D:\Exemplo
 ```
 
+## 🧭 Decisões técnicas
+
+| Decisão | Por quê |
+| --- | --- |
+| **Tauri em vez de Electron ou app web** | Usa o WebView2 que já vem no Windows: o `.exe` tem ~5 MB em vez de ~100 MB e abre como um programa normal, fácil de passar para outra pessoa. A alternativa (servidor Node + navegador) exigiria Node instalado e varreria mais devagar. |
+| **Varredura em Rust com `rayon`** | Ler centenas de milhares de pastas é limitado por E/S; percorrer subpastas em paralelo num pool dedicado deixou a leitura de um disco de 142 GB (268 mil arquivos) em ~40 s mesmo no build de desenvolvimento. |
+| **Árvore em arena no Rust, interface recebe só 3 níveis** | Um disco inteiro tem milhões de nós; mandar tudo para o JavaScript travaria a janela. A árvore vive num `Vec<Node>` com ids `u32`, e cada navegação pede só a fatia visível, com os itens minúsculos agrupados em "N itens menores". |
+| **Não seguir links e não sair do volume** | Junções e links fariam o mesmo conteúdo ser contado duas vezes, ou até causariam loops. Pastas com *reparse point* têm o volume real conferido (`GetFileInformationByHandle`) e são ignoradas se estiverem em outro disco. Essa regra nasceu de um bug real: numa análise do C:, pastas de outro disco entraram na soma (veja abaixo). |
+| **Lixeira como padrão e lista de caminhos protegidos** | Um analisador de disco convida a apagar coisas grandes, e o erro custa caro. A exclusão permanente exige `Shift+Del` e uma confirmação marcada. Raiz das unidades, Windows, Program Files, ProgramData e arquivos como `pagefile.sys` são bloqueados no backend, não só na interface. |
+| **Excluir não refaz a varredura** | Depois de excluir, o nó sai da árvore e os tamanhos são recalculados só no caminho até a raiz. A tela atualiza na hora, sem reler o disco. |
+| **Tamanho lógico, não alocado** | É o mesmo número que o Explorer mostra em "Tamanho", então os resultados podem ser comparados. O custo está nas limitações abaixo. |
+| **D3 sem framework de UI** | São poucas telas; o trabalho pesado são os gráficos. D3 faz o layout de sunburst e treemap, e o resto é TypeScript puro. |
+| **Capturas feitas com arquivos esparsos** | Uma pasta de demonstração com 258 GB lógicos que ocupa ~0 byte (`scripts/criar-pasta-demo.py`) deixa testar e documentar sem expor arquivos reais. |
+
 ## 🔒 Privacidade e segurança
 
 - Tudo roda localmente. O app não acessa a internet e não tem telemetria.
@@ -137,6 +151,18 @@ python scripts\criar-pasta-demo.py D:\Exemplo
 
 - Hardlinks (comuns em `C:\Windows\WinSxS`) são contados uma vez para cada link, então pastas do sistema podem parecer maiores do que são.
 - O tamanho mostrado é o tamanho lógico dos arquivos, não o espaço alocado em disco (arquivos compactados ou esparsos aparecem com o tamanho cheio).
+
+## 🤝 Como foi desenvolvido
+
+**O problema:** eu queria apontar para um disco e *ver*, de um jeito moderno, o que estava ocupando espaço, navegar pelas pastas e apagar ali mesmo o que não precisasse mais, com segurança.
+
+**Meu papel:**
+- **Requisitos e produto**: defini o que o app precisava fazer (ler qualquer unidade ou pasta, ser visual, permitir navegar e excluir) e escolhi o formato (`.exe` nativo em vez de app web), a política de exclusão (Lixeira por padrão, permanente só com confirmação) e a visualização. Antes de decidir, pedi protótipos dos dois gráficos e fiquei com os dois, alternáveis.
+- **Arquitetura**: revisei e aprovei o plano técnico (Tauri + Rust, árvore no backend, envio só da parte visível) antes de qualquer código.
+- **Testes de verdade**: usei o app nos meus próprios discos e conferi os números com o Windows.
+- **Correções**: analisando o C: (223 GB), o app mostrou 480 GB porque somou pastas de outro disco. Reportei o problema, ele foi investigado (junções, pontos de montagem, pastas de nuvem), a varredura passou a conferir o volume real de cada pasta especial e entraram testes automáticos para isso.
+
+**Implementado com auxílio do [Claude Code](https://claude.com/claude-code).** A IA escreveu a maior parte do código a partir das minhas especificações. A coautoria aparece no histórico de commits. Cada mudança passou por testes automáticos (`cargo test`, verificação de tipos do TypeScript, também no CI) e por uso real antes de entrar.
 
 ## 📄 Licença
 
