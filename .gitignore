@@ -1,0 +1,16 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+
+# executável gerado (vai para os Releases do GitHub)
+*.exe
+
+# anotações locais
+memoria/
+CLAUDE.md
+
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store
