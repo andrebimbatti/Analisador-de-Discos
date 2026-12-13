@@ -8,6 +8,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/andrebimbatti/Analisador-de-Discos/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/andrebimbatti/Analisador-de-Discos/ci.yml?branch=main&style=flat-square&label=testes"></a>
   <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-3BA6FF?style=flat-square&logo=windows&logoColor=white">
   <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri-2-22D3B6?style=flat-square&logo=tauri&logoColor=white">
   <img alt="Rust" src="https://img.shields.io/badge/Rust-varredura%20paralela-FF7A59?style=flat-square&logo=rust&logoColor=white">
@@ -83,8 +84,8 @@ Passe o caminho na linha de comando para pular a tela inicial:
 **Você vai precisar de:** [Node.js](https://nodejs.org/) 20+, [Rust](https://rustup.rs/) (toolchain MSVC) e o **Visual Studio Build Tools** com "Desenvolvimento para desktop com C++".
 
 ```powershell
-git clone <url-deste-repositório>
-cd <pasta-do-repositório>
+git clone https://github.com/andrebimbatti/Analisador-de-Discos.git
+cd Analisador-de-Discos
 npm install
 npm run tauri dev      # abre em modo de desenvolvimento
 npm run tauri build    # gera o .exe e o instalador
